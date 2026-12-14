@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClipRush Studio — Local AI Shorts Studio</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=2.5.0">
+</head>
+<body>
+  <!-- Sidebar Navigation -->
+  <aside>
+    <div class="brand">
+      <span>▶</span> CLIPRUSH STUDIO
+    </div>
+    <nav>
+      <a data-tab="dashboard" class="active">
+        <span>▦ Dashboard</span>
+      </a>
+      <a data-tab="videos">
+        <span>＋ Import Videos</span>
+        <span class="badge-count" id="navVideoCount">0</span>
+      </a>
+      <a data-tab="series" style="position:relative">
+        <span>✂️ Serial Splitter (20/Set)</span>
+        <span class="badge-count" id="navSeriesBadge" style="background:#8b5cf6">29h+</span>
+      </a>
+      <a data-tab="queue">
+        <span>◌ Processing Queue</span>
+        <span class="badge-count" id="navQueueCount" style="display:none">0</span>
+      </a>
+      <a data-tab="shorts">
+        <span>▣ Generated Shorts</span>
+        <span class="badge-count" id="navShortsCount">0</span>
+      </a>
+      <a data-tab="approval">
+        <span>✓ Approval Centre</span>
+        <span class="badge-count" id="navApprovalCount" style="background:#f59e0b">0</span>
+      </a>
+      <!-- YouTube Distributor Dropdown -->
+      <div class="nav-dropdown open" id="navDropdownYt">
+        <button type="button" class="nav-dropdown-toggle" onclick="toggleNavDropdown('navDropdownYt')">
+          <div class="nav-dropdown-label">
+            <span class="nav-dropdown-icon yt">▶</span>
+            <span>YouTube Distributor</span>
+          </div>
+          <span class="nav-dropdown-arrow">▾</span>
+        </button>
+        <div class="nav-dropdown-menu">
+          <a data-tab="publish" class="nav-sub-item">
+            <span>⤓ Export & Publish</span>
+          </a>
+          <a data-tab="scheduler" class="nav-sub-item" style="position:relative">
+            <span>📅 Cloud Scheduler</span>
+            <span class="badge-count" id="navScheduledCount" style="background:#8b5cf6; display:none">0</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Instagram Distributor Dropdown -->
+      <div class="nav-dropdown open" id="navDropdownIg">
+        <button type="button" class="nav-dropdown-toggle" onclick="toggleNavDropdown('navDropdownIg')">
+          <div class="nav-dropdown-label">
+            <span class="nav-dropdown-icon ig">📸</span>
+            <span>Instagram Distributor</span>
+          </div>
+          <span class="nav-dropdown-arrow">▾</span>
+        </button>
+        <div class="nav-dropdown-menu">
+          <a data-tab="ig-publish" class="nav-sub-item">
+            <span>⤓ Export & Publish</span>
+          </a>
+          <a data-tab="instagram" class="nav-sub-item" style="position:relative">
+            <span>🗓️ Reels Scheduler</span>
+            <span class="badge-count" id="navInstagramCount" style="background:#e1306c; display:none">0</span>
+          </a>
+        </div>
+      </div>
+      <a data-tab="settings">
+        <span>⚙ Studio Settings</span>
+      </a>
+    </nav>
+    <div class="sidefoot">
+      <div>LOCAL-FIRST STUDIO</div>
+      <div class="engine-pill" id="engineStatus">
+        <span class="engine-dot" id="engineDot"></span>
+        <span id="engineLabel">Checking engine…</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main>
+    <!-- TAB 1: DASHBOARD -->
+    <div id="tab-dashboard" class="tab-content active">
+      <header>
+        <div>
+          <p class="eyebrow">YOUR PRODUCTION SUITE</p>
+          <h1>Welcome, Creator.</h1>
+          <p class="muted">Transform raw long-form footage into viral 9:16 Shorts with local AI.</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center">
+          <button id="dashRenderAllBtn" class="primary" style="display:none; padding:9px 16px; font-size:0.85rem; font-weight:600; background:linear-gradient(135deg, #4f46e5, #7c3aed); border:none; box-shadow:0 0 15px rgba(99,102,241,0.3)" onclick="renderAllWaitingShorts()">
+            🚀 Render All Waiting Shorts (<span id="dashWaitingBadge">0</span>)
+          </button>
+          <button class="primary" onclick="switchTab('videos')">＋ Add New Video</button>
+        </div>
+      </header>
+
+      <!-- Key Metrics -->
+      <section class="metrics">
+        <article>
+          <span>VIDEOS INGESTED</span>
+          <strong id="statVideos">0</strong>
+          <em>Validated & ready</em>
+        </article>
+        <article>
+          <span>SHORTS GENERATED</span>
+          <strong id="statShorts">0</strong>
+          <em>AI highlight clips</em>
+        </article>
+        <article>
+          <span>PENDING APPROVAL</span>
+          <strong id="statPending" style="color:#fbbf24">0</strong>
+          <em>Requires human sign-off</em>
+        </article>
+        <article>
+          <span>APPROVED & READY</span>
+          <strong id="statApproved" style="color:#34d399">0</strong>
+          <em>Ready for export</em>
+        </article>
+      </section>
+
+      <!-- Quick Grid: Fast Upload & Live Studio Pulse -->
+      <section class="grid">
+        <article class="panel">
+          <p class="eyebrow">FAST INTAKE</p>
+          <h2>Quick Intake Source Video</h2>
+          <p class="muted">Upload local files or paste a direct stream URL (YouTube, Twitch, Kick). Validates media before AI clipping.</p>
+          
+          <div style="display:flex; gap:8px; margin-bottom:12px">
+            <button id="intakeModeFile" class="primary" style="padding:6px 14px; font-size:0.85rem" onclick="switchIntakeMode('file')">📁 Local File</button>
+            <button id="intakeModeUrl" class="secondary" style="padding:6px 14px; font-size:0.85rem" onclick="switchIntakeMode('url')">🔗 Direct Stream URL</button>
+          </div>
+
+          <!-- Mode 1: File Upload -->
+          <div id="intakeFileBox">
+            <div class="upload-box" id="dropArea" onclick="document.getElementById('quickFile').click()">
+              <div class="icon">📁</div>
+              <p><strong>Click to choose</strong> or drag & drop video here</p>
+              <p class="muted" style="font-size:0.8rem; margin-top:4px">MP4, MOV, MKV, AVI, WebM · Up to 10 GB</p>
+            </div>
+            <input type="file" id="quickFile" accept="video/*" hidden onchange="handleFileUpload(this.files[0])">
+          </div>
+
+          <!-- Mode 2: Direct Stream URL -->
+          <div id="intakeUrlBox" style="display:none; background:rgba(99,102,241,0.06); border:1px solid #2e3552; border-radius:8px; padding:16px;">
+            <p style="font-size:0.85rem; font-weight:600; color:#818cf8; margin-bottom:8px">Supported: YouTube · Twitch Clips/VODs · Kick · X · TikTok · Vimeo</p>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <input type="url" id="quickUrlInput" placeholder="https://www.youtube.com/watch?v=... or Twitch / Kick URL" style="width:100%; padding:10px 12px; background:#0f111a; border:1px solid #2e3552; border-radius:6px; color:#fff; font-size:0.9rem">
+              <div style="display:flex; gap:10px; align-items:center">
+                <select id="quickUrlCategory" style="padding:8px 12px; background:#0f111a; border:1px solid #2e3552; border-radius:6px; color:#fff; font-size:0.85rem">
+                  <option value="GTA 6">Category: GTA 6</option>
+                  <option value="Gaming">Category: Gaming</option>
+                  <option value="Podcast">Category: Podcast</option>
+                  <option value="Stream">Category: Stream</option>
+                  <option value="General">Category: General</option>
+                </select>
+                <button class="primary" style="flex:1; padding:8px 16px; font-weight:600" onclick="handleQuickUrlSubmit()">📥 Fetch & Ingest Video</button>
+              </div>
+            </div>
+          </div>
+          
+          <label class="rights-label" style="margin-top:12px">
+            <input type="checkbox" id="quickRights"> I confirm I hold the necessary rights to process this video.
+          </label>
+          <div id="quickUploadStatus" style="margin-top:12px; font-size:0.88rem; font-weight:600"></div>
+        </article>
+
+        <article class="panel">
+          <div class="sectionhead">
+            <div>
+              <p class="eyebrow">ACTIVITY</p>
+              <h2>Studio Pulse</h2>
+            </div>
+            <button class="ghost" onclick="refreshDashboard()">↻</button>
+          </div>
+          <div class="activity-feed" id="activityList">
+            <p class="muted">No studio events recorded yet.</p>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <!-- TAB 2: IMPORT VIDEOS -->
+    <div id="tab-videos" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow">MEDIA REPOSITORY</p>
+          <h1>Source Video Library</h1>
+          <p class="muted">Manage original footage and generate AI highlight candidates with 1-click.</p>
+        </div>
+        <div style="display:flex; gap:10px">
+          <button class="secondary" onclick="toggleLibraryUrlBox()">🔗 Ingest from URL</button>
+          <button class="primary" onclick="document.getElementById('libraryFile').click()">＋ Upload File</button>
+        </div>
+        <input type="file" id="libraryFile" accept="video/*" hidden onchange="handleFileUpload(this.files[0])">
+      </header>
+
+      <!-- Expandable URL Ingestion Panel in Tab 2 -->
+      <section class="panel" id="libraryUrlPanel" style="display:none; margin-bottom:20px; border:1px solid #4f46e5; background:rgba(79,70,229,0.06)">
+        <div class="sectionhead">
+          <div>
+            <p class="eyebrow" style="color:#818cf8">STREAM & WEB INGESTION</p>
+            <h2 style="font-size:1.15rem">Ingest Video from URL (YouTube, Twitch, Kick)</h2>
+          </div>
+          <button class="ghost" onclick="toggleLibraryUrlBox()">✕ Close</button>
+        </div>
+        <p class="muted" style="font-size:0.85rem; margin-bottom:14px">Direct stream downloading via yt-dlp with automatic 1080p stream merging and SHA-256 deduplication.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+          <input type="url" id="libraryUrlInput" placeholder="Paste YouTube, Twitch, or Kick URL here..." style="flex:2; min-width:280px; padding:10px 14px; background:#0f111a; border:1px solid #2e3552; border-radius:6px; color:#fff; font-size:0.9rem">
+          <select id="libraryUrlCategory" style="padding:10px 14px; background:#0f111a; border:1px solid #2e3552; border-radius:6px; color:#fff; font-size:0.85rem">
+            <option value="GTA 6">Category: GTA 6</option>
+            <option value="Gaming">Category: Gaming</option>
+            <option value="Podcast">Category: Podcast</option>
+            <option value="Stream">Category: Stream</option>
+            <option value="General">Category: General</option>
+          </select>
+          <button class="primary" style="padding:10px 20px; font-weight:600" id="libraryUrlBtn" onclick="handleLibraryUrlSubmit()">📥 Ingest Stream</button>
+        </div>
+        <div id="libraryUrlStatus" style="margin-top:10px; font-size:0.88rem; font-weight:600"></div>
+      </section>
+
+      <section class="panel">
+        <div class="sectionhead">
+          <h2>All Uploaded Footage</h2>
+          <button class="ghost" onclick="loadVideos()">↻ Refresh Library</button>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>VIDEO</th>
+                <th>CATEGORY</th>
+                <th>RESOLUTION / FPS</th>
+                <th>DURATION</th>
+                <th>STATUS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="videoTableBody">
+              <tr><td colspan="6" class="muted">Loading videos…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB: SERIAL STREAM SPLITTER (20 CLIPS / BATCH) -->
+    <div id="tab-series" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow" style="color:#a78bfa">CONTINUOUS STREAM SERIES</p>
+          <h1>Serial Stream Splitter (20 Clips / Batch)</h1>
+          <p class="muted">Slice massive 29-hour gaming streams into sequential episodes (Parts 1–20, 21–40, 41–60) with 0% overlap, 50s–180s compliant Shorts, 2/day cadence, and progressive storage cleanup.</p>
+        </div>
+        <div style="display:flex; gap:10px">
+          <button class="ghost" onclick="loadSeriesView()">↻ Refresh Series</button>
+        </div>
+      </header>
+
+      <!-- Stream Selector & Series Initializer -->
+      <section class="panel" style="margin-bottom:20px; border:1px solid #4f46e5; background:rgba(79,70,229,0.06)">
+        <div class="sectionhead">
+          <div>
+            <p class="eyebrow">SELECT SOURCE STREAM</p>
+            <h2 style="font-size:1.15rem">Select Long-Form Video or 29h Gameplay Stream</h2>
+          </div>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+          <select id="seriesVideoSelect" style="flex:2; min-width:300px; padding:10px 14px; background:#0f111a; border:1px solid #2e3552; border-radius:6px; color:#fff; font-size:0.9rem" onchange="onSeriesVideoSelectChanged()">
+            <option value="">Choose a video to create or resume stream series…</option>
+          </select>
+          <button class="primary" id="btnInitSeries" onclick="initOrLoadSelectedSeries()" style="padding:10px 20px; font-weight:600">🎬 Open Series</button>
+        </div>
+      </section>
+
+      <!-- Active Series Workflow & Controls -->
+      <div id="activeSeriesContainer" style="display:none">
+        <!-- Series Progress Card -->
+        <section class="panel" style="margin-bottom:20px; border-left:4px solid #8b5cf6">
+          <div class="sectionhead" style="align-items:flex-start">
+            <div>
+              <p class="eyebrow" id="seriesCardEyebrow">ACTIVE STREAM SERIES</p>
+              <h2 id="seriesTitleDisplay" style="font-size:1.35rem; margin-bottom:6px">Stream Series</h2>
+              <p class="muted" id="seriesStatsLine">Duration: — · Sliced: — · Next Part: #1</p>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center">
+              <button class="secondary" onclick="trimPublishedStreamStorage()" title="Delete already published footage from original stream to reclaim disk space" style="border-color:#34d399; color:#34d399">
+                🧹 Trim Published Stream (Reclaim Disk)
+              </button>
+              <button class="primary" id="btnGenerateNextBatch" onclick="generateNextBatchForSeries()" style="background:#8b5cf6; padding:10px 18px">
+                ✨ Generate Next Set of 20 (<span id="nextPartsRangeLabel">Parts 1–20</span>)
+              </button>
+            </div>
+          </div>
+
+          <!-- Timeline Progress Bar -->
+          <div style="margin:16px 0 8px 0">
+            <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px">
+              <span id="seriesTimelineStart">00:00:00 (Start)</span>
+              <span id="seriesCoverageText" style="font-weight:700; color:#a78bfa">0.0% of Stream Clipped</span>
+              <span id="seriesTimelineEnd">29:00:00 (Total)</span>
+            </div>
+            <div class="progress-bar-wrap" style="height:12px; border-radius:6px; background:#1e2336">
+              <div id="seriesProgressBar" class="progress-bar-fill" style="width:0%; background:linear-gradient(90deg, #6366f1, #a855f7); border-radius:6px"></div>
+            </div>
+          </div>
+
+          <!-- Strategy & Cadence Infobar -->
+          <div style="display:flex; gap:16px; margin-top:16px; padding:12px 16px; background:rgba(0,0,0,0.3); border-radius:8px; font-size:0.85rem; color:#9ca3af; flex-wrap:wrap">
+            <div>📅 <strong>Cadence Strategy:</strong> 2 videos/day → 20 videos = 10 full days of content</div>
+            <div>⏱ <strong>Clip Duration:</strong> 50s to 180s (Compliant with YouTube Shorts)</div>
+            <div>🎭 <strong>Character Tracking:</strong> Lucia & Jason Focus (Style 1 Fullscreen + Style 3 Stacked Split)</div>
+            <div>🗑 <strong>Auto-Cleanup:</strong> Published Shorts are permanently wiped from local disk to save space</div>
+          </div>
+        </section>
+
+        <!-- Sets Navigation & Batch Actions -->
+        <section class="panel">
+          <div class="sectionhead">
+            <div>
+              <p class="eyebrow">EPISODIC SETS</p>
+              <h2>Stream Episodes by Batch</h2>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+              <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; color:#cbd5e1; cursor:pointer">
+                <input type="checkbox" id="seriesBurnSubtitles" checked> Burn Viral 9:16 Subtitles & Part Badge
+              </label>
+              <button class="primary" onclick="renderCurrentSeriesSet()" style="padding:8px 16px; font-size:0.85rem">
+                ⚡ Render Set (<span id="renderSetBtnLabel">Set 1</span>) in 9:16 HD
+              </button>
+              <button class="secondary" onclick="openBatchScheduleModal()" style="padding:8px 16px; font-size:0.85rem; border-color:#8b5cf6; color:#c4b5fd" title="Auto-schedule this entire 20-clip set at 2 videos per day across 10 days">
+                📅 Auto-Schedule Set (2/Day)
+              </button>
+            </div>
+          </div>
+
+          <!-- Set Tabs (Set 1: Parts 1-20, Set 2: Parts 21-40) -->
+          <div id="seriesSetPills" style="display:flex; gap:8px; margin-bottom:16px; overflow-x:auto; padding-bottom:6px"></div>
+
+          <!-- Table of Clips in Selected Set -->
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>PART #</th>
+                  <th>TIMESTAMPS</th>
+                  <th>EPISODE TITLE</th>
+                  <th>DURATION</th>
+                  <th>STATUS</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="seriesClipsTableBody">
+                <tr><td colspan="6" class="muted">Select a set or generate your first 20 clips above…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 3: PROCESSING QUEUE -->
+    <div id="tab-queue" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow">BACKGROUND ENGINE</p>
+          <h1>Active Processing Queue</h1>
+          <p class="muted">Track ongoing Whisper AI speech transcriptions, scene detections, and 9:16 video renders.</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+          <span id="queueStatusBadge" style="font-size:0.8rem; font-weight:700; padding:6px 12px; border-radius:9999px; background:rgba(16,185,129,0.15); color:#6ee7b7; border:1px solid #10b981">● RUNNING</span>
+          
+          <!-- Batch Selection Actions Toolbar -->
+          <div id="queueSelectedActionsWrap" style="display:none; align-items:center; gap:8px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); padding:4px 10px; border-radius:8px">
+            <span id="queueSelectedCountBadge" style="font-size:0.8rem; color:#fbbf24; font-weight:700">0 selected</span>
+            <button class="secondary" onclick="pauseSelectedJobs()" style="padding:4px 10px; font-size:0.78rem; border-color:#f59e0b; color:#fbbf24" title="Pause only selected jobs">⏸ Pause Selected</button>
+            <button class="secondary" onclick="resumeSelectedJobs()" style="padding:4px 10px; font-size:0.78rem; border-color:#10b981; color:#6ee7b7" title="Resume only selected jobs">▶ Resume Selected</button>
+            <button class="danger" onclick="cancelSelectedJobs()" style="padding:4px 10px; font-size:0.78rem" title="Cancel selected jobs">✕ Cancel Selected</button>
+          </div>
+
+          <button class="secondary" id="btnToggleQueuePause" onclick="handleQueuePauseBtnClick()" style="padding:8px 16px; font-size:0.85rem; border-color:#f59e0b; color:#fbbf24" title="Pause or Resume queue / selected jobs">
+            ⏸ Pause Queue
+          </button>
+          <button class="danger" style="padding:8px 14px; font-size:0.85rem" onclick="clearActiveQueue()" title="Cancel and clear all queued or stuck background jobs">🧹 Clear Queue</button>
+          <button class="ghost" onclick="loadJobs()">↻ Refresh Queue</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="sectionhead">
+          <h2>Job History & Tasks</h2>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px; text-align:center">
+                  <input type="checkbox" id="queueSelectAllCb" onchange="toggleSelectAllQueue(this.checked)" style="width:16px; height:16px; accent-color:#f59e0b; cursor:pointer; margin:0" title="Select / Deselect All">
+                </th>
+                <th>JOB ID</th>
+                <th>TYPE</th>
+                <th>CURRENT STAGE</th>
+                <th>PROGRESS</th>
+                <th>STATUS</th>
+                <th>TIME</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="queueTableBody">
+              <tr><td colspan="8" class="muted">No jobs running or completed yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 4: GENERATED SHORTS -->
+    <div id="tab-shorts" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow">AI PRODUCTION STUDIO</p>
+          <h1>Generated 9:16 Shorts</h1>
+          <p class="muted">AI-discovered highlight moments, scored on vocal energy, pacing, and hooks.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+          <select id="tierFilter" onchange="loadClips()" style="background:#141722; color:#fff; border:1px solid #23283b; padding:8px 12px; border-radius:8px">
+            <option value="">All Tiers (1, 2 & 3)</option>
+            <option value="tier1">🌟 Tier 1: Best Highlights (tier1_best/)</option>
+            <option value="tier2">⚡ Tier 2: Secondary Highlights (tier2_secondary/)</option>
+            <option value="tier3">🎬 Tier 3: All Remaining Footage (tier3_remaining/)</option>
+          </select>
+          <select id="shortsFilter" onchange="loadClips()" style="background:#141722; color:#fff; border:1px solid #23283b; padding:8px 12px; border-radius:8px">
+            <option value="">All Statuses</option>
+            <option value="candidate">Candidates</option>
+            <option value="ready">Rendered & Ready</option>
+            <option value="approved">Approved</option>
+          </select>
+          <button id="selectAllBtn" class="ghost" style="padding:8px 12px; font-size:0.85rem" onclick="toggleSelectAllInView()">
+            ☑ Select All
+          </button>
+          <button id="subtitleToggleBtn" class="secondary" style="padding:8px 14px; font-size:0.85rem; display:inline-flex; align-items:center; gap:6px; font-weight:600" onclick="toggleSubtitlesSetting()" title="Click to toggle subtitles ON/OFF">
+            🔤 Subtitles: <span id="subtitlesStatusText" style="color:#34d399">ON</span>
+          </button>
+          <button id="renderSelectedBtn" class="primary" style="padding:8px 18px; font-size:0.88rem; font-weight:600; background:linear-gradient(135deg, #4f46e5, #7c3aed); border:none; box-shadow:0 0 15px rgba(99,102,241,0.3); display:inline-flex; align-items:center; gap:6px" onclick="renderSelectedShorts()">
+            🚀 Render All Selected (<span id="selectedCountBadge">0</span>)
+          </button>
+          <button class="ghost" onclick="loadClips()">↻ Refresh</button>
+        </div>
+      </header>
+
+      <section class="shorts-grid" id="shortsGrid">
+        <p class="muted">No clips generated yet. Upload a video and click "Generate Shorts" to begin!</p>
+      </section>
+    </div>
+
+    <!-- TAB 5: APPROVAL CENTRE -->
+    <div id="tab-approval" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow">RELEASE GATE</p>
+          <h1>Approval Centre</h1>
+          <p class="muted">Strict human review. No Short can ever enter publishing without creator authorization.</p>
+        </div>
+        <button class="ghost" onclick="loadApprovalQueue()">↻ Refresh</button>
+      </header>
+
+      <div id="approvalContainer">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- TAB 6: YOUTUBE EXPORT & PUBLISH -->
+    <div id="tab-publish" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow" style="color:#ef4444">YOUTUBE SHORTS DISTRIBUTION</p>
+          <h1>▶ YouTube Export & Publish Studio</h1>
+          <p class="muted">Download pristine 1080x1920 MP4 files with SRT subtitles, or publish directly to YouTube Shorts.</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center">
+          <button id="clearPublishedBtn" class="danger" style="display:none; padding:8px 14px; font-size:0.85rem" onclick="clearAllPublishedStorage()">
+            🧹 Clear All Published Videos
+          </button>
+          <button class="ghost" onclick="loadPublishClips()">↻ Refresh</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="sectionhead">
+          <h2>Approved Shorts Ready for Distribution</h2>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PREVIEW</th>
+                <th>TITLE</th>
+                <th>DURATION</th>
+                <th>STATUS</th>
+                <th>DOWNLOADS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="publishTableBody">
+              <tr><td colspan="6" class="muted">No approved shorts found. Approve clips in the Approval Centre first.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 7: YOUTUBE SCHEDULER -->
+    <div id="tab-scheduler" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow" style="color:#a855f7">CLOUD AUTOMATION & RELEASE CALENDAR</p>
+          <h1>📅 YouTube Cloud Scheduler</h1>
+          <p class="muted">Schedule YouTube Shorts, auto-schedule 20-clip episodic sets across 10 days, or edit scheduled dates/times on YouTube. 100% Cloud-First — your computer and server can be turned completely off!</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-shrink:0">
+          <button class="secondary" onclick="loadSchedulerView()">↻ Refresh Schedule</button>
+          <a href="https://studio.youtube.com" target="_blank" class="button primary" style="background:#dc2626; text-decoration:none; display:flex; align-items:center; gap:6px; white-space:nowrap; flex-shrink:0">
+            <span>🛠 Open YouTube Studio</span> ↗
+          </a>
+        </div>
+      </header>
+
+      <!-- Cloud Architecture Banner -->
+      <div style="background:rgba(99,102,241,0.08); border:1px solid #3730a3; border-radius:10px; padding:14px 18px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px">
+        <div>
+          <h3 style="font-size:0.95rem; margin-bottom:2px; color:#c7d2fe">☁️ 100% Serverless Cloud Scheduling</h3>
+          <p class="muted" style="font-size:0.82rem; margin:0">When you schedule, videos upload immediately to Google's cloud servers in private mode. <strong>You do NOT need to keep your PC on.</strong> YouTube handles public release automatically at the exact scheduled second.</p>
+        </div>
+        <div style="display:flex; gap:8px">
+          <span class="sched-badge scheduled">🔒 Private on YouTube</span>
+          <span style="color:#64748b">➔</span>
+          <span class="sched-badge published">🌍 Auto-Public at Set Time</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Series and Set Selector Bar -->
+      <div style="background:#141722; border:1px solid #3730a3; border-radius:10px; padding:12px 18px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; flex:1">
+          <span style="font-size:0.85rem; font-weight:700; color:#c7d2fe; display:flex; align-items:center; gap:6px">🎬 Stream Series:</span>
+          <select id="schedSeriesSelect" onchange="onSchedSeriesChanged()" style="background:#0a0c14; border:1px solid #4f46e5; color:#fff; padding:7px 12px; border-radius:6px; min-width:260px; font-size:0.85rem; flex:1">
+            <option value="">-- Loading Series... --</option>
+          </select>
+          <span style="font-size:0.85rem; font-weight:700; color:#c7d2fe; display:flex; align-items:center; gap:6px">📦 Episodic Set:</span>
+          <select id="schedSetSelect" onchange="onSchedSetChanged()" style="background:#0a0c14; border:1px solid #7c3aed; color:#fff; padding:7px 12px; border-radius:6px; min-width:180px; font-size:0.85rem">
+            <option value="">-- Loading Sets... --</option>
+          </select>
+        </div>
+        <div id="schedSetStatsBadge" style="font-size:0.82rem; color:#a5b4fc; font-weight:600">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Two Main Automation Panels: Set Auto-Scheduler & Single Clip Scheduler -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:20px; margin-bottom:24px">
+        
+        <!-- PANEL A: BATCH SET AUTO-SCHEDULER -->
+        <section class="panel" style="border:1px solid #7c3aed; background:linear-gradient(180deg, rgba(124,58,237,0.05) 0%, rgba(15,17,26,0.6) 100%)">
+          <div class="sectionhead">
+            <div>
+              <p class="eyebrow" style="color:#c084fc">EPISODIC SET AUTOMATION</p>
+              <h2 id="schedBatchTitle" style="font-size:1.15rem">🚀 Auto-Schedule Set</h2>
+            </div>
+            <span id="schedActiveSetBadge" class="sched-badge ready">Set #1</span>
+          </div>
+          <p id="schedBatchSubtitle" class="muted" style="font-size:0.83rem; margin-bottom:14px">Distribute all episodes of your stream set across days on YouTube. Spaces 2 parts per day (morning & evening).</p>
+
+          <div style="display:flex; gap:10px; margin-bottom:14px">
+            <div style="flex:1">
+              <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Starting Date</label>
+              <input type="date" id="pageBatchStartDate" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px" onchange="updatePageBatchSchedulePreview()">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Slot 1 (Morning)</label>
+              <input type="time" id="pageBatchMorningTime" value="06:30" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px" onchange="updatePageBatchSchedulePreview()">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Slot 2 (Evening)</label>
+              <input type="time" id="pageBatchEveningTime" value="19:30" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px" onchange="updatePageBatchSchedulePreview()">
+            </div>
+          </div>
+
+          <label id="pageBatchPreviewLabel" style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:6px">Automated Release Schedule Preview</label>
+          <div id="pageBatchPreviewList" style="max-height:170px; overflow-y:auto; background:#0a0c14; border:1px solid #2e3552; border-radius:6px; padding:10px 12px; font-size:0.8rem; font-family:monospace; margin-bottom:14px">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+            <span style="font-size:0.78rem; color:#6ee7b7">🗑 Local files cleaned up after upload to reclaim SSD space</span>
+            <button class="primary" id="btnPageConfirmBatchSchedule" onclick="confirmPageBatchScheduleSet()" style="background:#8b5cf6; padding:9px 18px; font-weight:600">
+              🚀 Upload & Auto-Schedule Set
+            </button>
+          </div>
+        </section>
+
+        <!-- PANEL B: SINGLE SHORT SCHEDULER -->
+        <section class="panel">
+          <div class="sectionhead">
+            <div>
+              <p class="eyebrow" style="color:#818cf8">INDIVIDUAL SHORT</p>
+              <h2 style="font-size:1.15rem">⏰ Schedule a Single Short</h2>
+            </div>
+          </div>
+          <p class="muted" style="font-size:0.83rem; margin-bottom:14px">Pick any approved Short, choose an exact release time or preset, and push it to YouTube's scheduler.</p>
+
+          <div style="margin-bottom:12px">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Select Short to Schedule</label>
+            <select id="singleSchedClipSelect" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px" onchange="onSingleClipSelectChange()">
+              <option value="">-- Choose an Approved Short --</option>
+            </select>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-bottom:14px">
+            <div style="flex:1">
+              <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Release Date</label>
+              <input type="date" id="singleSchedDate" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Release Time</label>
+              <input type="time" id="singleSchedTime" value="10:00" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px">
+            </div>
+          </div>
+
+          <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:6px">Quick Presets</label>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px">
+            <button class="secondary" style="padding:4px 10px; font-size:0.8rem" onclick="applySingleSchedPreset(1, '10:00')">Tomorrow 10:00 AM</button>
+            <button class="secondary" style="padding:4px 10px; font-size:0.8rem" onclick="applySingleSchedPreset(1, '18:00')">Tomorrow 06:00 PM</button>
+            <button class="secondary" style="padding:4px 10px; font-size:0.8rem" onclick="applySingleSchedPreset(2, '10:00')">Day After 10:00 AM</button>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end">
+            <button class="primary" id="btnSingleConfirmSchedule" onclick="confirmSingleScheduleClip()" style="padding:9px 18px; font-weight:600">
+              ⏰ Confirm & Schedule Short
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- SECTION 3: SCHEDULED SHORTS CALENDAR & RESCHEDULER -->
+      <section class="panel">
+        <div class="sectionhead">
+          <div>
+            <p class="eyebrow">RELEASE TIMELINE</p>
+            <h2>Scheduled Shorts & Release Calendar</h2>
+          </div>
+          <div style="display:flex; gap:8px">
+            <button class="secondary" style="padding:4px 10px; font-size:0.8rem" onclick="filterSchedulerCalendar('all')">All</button>
+            <button class="secondary" style="padding:4px 10px; font-size:0.8rem; border-color:#8b5cf6; color:#c4b5fd" onclick="filterSchedulerCalendar('scheduled')">Scheduled Only</button>
+            <button class="secondary" style="padding:4px 10px; font-size:0.8rem; border-color:#10b981; color:#6ee7b7" onclick="filterSchedulerCalendar('published')">Published Only</button>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PREVIEW</th>
+                <th>EPISODE / TITLE</th>
+                <th>RELEASE TIME (UTC)</th>
+                <th>STATUS</th>
+                <th>YOUTUBE STUDIO</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="schedulerTableBody">
+              <tr><td colspan="6" class="muted">Loading scheduled shorts…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB: INSTAGRAM EXPORT & PUBLISH -->
+    <div id="tab-ig-publish" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow" style="color:#e1306c">INSTAGRAM REELS DISTRIBUTION</p>
+          <h1>📸 Instagram Export & Publish Studio</h1>
+          <p class="muted">Download vertical 1080x1920 MP4s with burnt captions, copy Instagram viral hashtags, and publish or schedule Reels directly or via Meta Business Suite.</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center">
+          <button class="ghost" onclick="loadInstagramPublishClips()">↻ Refresh</button>
+          <button class="secondary" onclick="openRenderedFolder()" style="display:flex; align-items:center; gap:6px; padding:9px 14px">
+            <span>📂 Open Videos Folder</span>
+          </button>
+          <a href="https://business.facebook.com/latest/reels_composer" target="_blank" class="button primary" style="background:linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); text-decoration:none; display:flex; align-items:center; gap:6px; font-weight:600">
+            <span>🚀 Open Meta Reels Composer</span> ↗
+          </a>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="sectionhead">
+          <h2>Approved 9:16 Shorts Ready for Instagram Reels</h2>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PREVIEW</th>
+                <th>REEL TITLE</th>
+                <th>DURATION</th>
+                <th>INSTAGRAM STATUS</th>
+                <th>ASSETS & CAPTION</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="igPublishTableBody">
+              <tr><td colspan="6" class="muted">Loading approved Instagram Reels...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 8: INSTAGRAM REELS SCHEDULER (EMPTY PAGE) -->
+    <div id="tab-instagram" class="tab-content"></div>
+
+    <!-- TAB 9: STUDIO SETTINGS -->
+    <div id="tab-settings" class="tab-content">
+      <header>
+        <div>
+          <p class="eyebrow">CONFIGURATION</p>
+          <h1>Studio Settings</h1>
+          <p class="muted">Configure local Whisper AI models, GPU acceleration, rendering presets, and credentials.</p>
+        </div>
+      </header>
+
+      <section class="panel" style="max-width:720px">
+        <form id="settingsForm" onsubmit="saveSettings(event)">
+          <div class="form-group">
+            <label>Faster-Whisper Model Size</label>
+            <select id="cfgModel">
+              <option value="tiny">Tiny (Fastest, ~1 GB VRAM / CPU)</option>
+              <option value="base" selected>Base (Recommended for RTX 3050 4GB, High Speed & Accuracy)</option>
+              <option value="small">Small (Highest Quality, ~2 GB VRAM)</option>
+              <option value="medium">Medium (Requires ~5 GB RAM/VRAM)</option>
+            </select>
+            <p class="muted" style="font-size:0.78rem">Cached locally in models/whisper/. No API keys required.</p>
+          </div>
+
+          <div class="form-group">
+            <label>AI Hardware Acceleration</label>
+            <select id="cfgDevice">
+              <option value="auto" selected>Auto-Detect (CUDA GPU with CPU Fallback)</option>
+              <option value="cuda">Force NVIDIA CUDA (RTX 3050)</option>
+              <option value="cpu">Force CPU (int8)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Default Content Category</label>
+            <input type="text" id="cfgCategory" value="GTA 6" placeholder="e.g. GTA 6, Gaming, Podcast">
+          </div>
+
+          <div class="form-group">
+            <label>9:16 Vertical Video Crop Preset</label>
+            <select id="cfgPreset">
+              <option value="adaptive_tracking" selected>🎭 Smart AI Character Focus (Style 1 Fullscreen + Style 3 Stacked Split)</option>
+              <option value="center_crop">Center Crop (Full 9:16 vertical fill)</option>
+              <option value="blur_fill">Blurred Background Fill (Preserves entire 16:9 frame)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Viral Subtitle Styling Preset</label>
+            <select id="cfgSubtitleStyle">
+              <option value="bold_yellow" selected>Bold Vibrant Yellow (Thick black outline, viral shorts style)</option>
+              <option value="classic_white">Classic White & Drop Shadow</option>
+              <option value="neon_cyan">Neon Cyan Glow</option>
+            </select>
+          </div>
+
+          <hr style="border:0; border-top:1px solid #23283b; margin:24px 0">
+
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px">
+            <h3 style="margin-bottom:0; font-size:1.1rem; color:#fff">YouTube Data API v3 (Direct 1-Click Publishing)</h3>
+            <span id="ytConfigStatusBadge"></span>
+          </div>
+          <p class="muted" style="font-size:0.85rem; margin-bottom:16px">You can always download your ready 1080x1920 MP4 Shorts directly. With YouTube authenticated, you can publish Shorts directly to your channel with 1 click.</p>
+
+          <div class="form-group">
+            <label>Google OAuth Client ID</label>
+            <input type="text" id="cfgYtClientId" placeholder="xxxx.apps.googleusercontent.com">
+          </div>
+          <div class="form-group">
+            <label>Google OAuth Client Secret</label>
+            <input type="password" id="cfgYtClientSecret" placeholder="••••••••••••••••">
+          </div>
+          <div class="form-group">
+            <label>YouTube Refresh Token</label>
+            <div style="display:flex; gap:10px">
+              <input type="password" id="cfgYtRefreshToken" placeholder="Auto-generated on authorization" style="flex:1" readonly>
+              <button type="button" class="primary" id="btnAuthYouTube" onclick="startYouTubeAuthFlow()" style="background:#dc2626; white-space:nowrap; padding:10px 16px; font-weight:600">
+                🔑 Connect YouTube Account
+              </button>
+            </div>
+            <p class="muted" style="font-size:0.78rem; margin-top:6px">Click <b>Connect YouTube Account</b> to open the Google login screen in your browser and automatically generate this token.</p>
+          </div>
+
+          <!-- Instagram Reels Integration -->
+          <h3 style="font-size:1rem; margin:24px 0 10px 0; color:#f472b6; border-top:1px solid #2e3552; padding-top:16px">📸 Instagram Reels Integration</h3>
+          <p class="muted" style="font-size:0.82rem; margin-bottom:14px">Connect your Instagram Creator or Business Account via Meta Graph API or use 1-click Meta Business Suite Bridge.</p>
+
+          <div class="form-group">
+            <label>Instagram Business / Creator Account ID</label>
+            <input type="text" id="cfgIgAccountId" placeholder="e.g. 17841400000000000 (from Meta Graph API / Facebook Page)">
+            <p class="muted" style="font-size:0.75rem">Found in Meta Business Suite → Settings → Business Assets → Instagram Accounts.</p>
+          </div>
+
+          <div class="form-group">
+            <label>Instagram / Meta Graph API Access Token</label>
+            <input type="password" id="cfgIgAccessToken" placeholder="EAABw... (Meta Long-Lived User or Page Token)">
+            <p class="muted" style="font-size:0.75rem">Generated from Meta for Developers → Graph API Explorer (permissions: instagram_basic, instagram_content_publish).</p>
+          </div>
+
+          <div class="form-group">
+            <label>Default Instagram Reels Hashtags</label>
+            <input type="text" id="cfgIgDefaultTags" value="#GTA6 #GTA6Gameplay #ViceCity #Gaming #Reels #Shorts #Playthrough" placeholder="#Gaming #Reels #GTA6">
+          </div>
+
+          <!-- Backblaze B2 Cloud Storage (Instagram Reels Only) -->
+          <h3 style="font-size:1rem; margin:24px 0 10px 0; color:#fb923c; border-top:1px solid #2e3552; padding-top:16px">☁️ Backblaze B2 Storage (Instagram Reels Only — Auto-Clears After Publish)</h3>
+          <p class="muted" style="font-size:0.82rem; margin-bottom:14px">Used exclusively to host Instagram Reels temporarily while Meta downloads them (YouTube remains 100% local). Free 10 GB/month with no credit card; files are deleted from Backblaze B2 immediately after Instagram publishes.</p>
+
+          <div class="form-group">
+            <label>Backblaze B2 S3 Endpoint URL</label>
+            <input type="text" id="cfgB2Endpoint" placeholder="e.g. https://s3.eu-central-003.backblazeb2.com">
+          </div>
+          <div class="form-group">
+            <label>Backblaze Key ID (keyID)</label>
+            <input type="text" id="cfgB2KeyId" placeholder="Backblaze B2 application keyID">
+          </div>
+          <div class="form-group">
+            <label>Backblaze Application Key</label>
+            <input type="password" id="cfgB2AppKey" placeholder="••••••••••••••••">
+          </div>
+          <div class="form-group">
+            <label>Backblaze B2 Bucket Name</label>
+            <input type="text" id="cfgB2BucketName" placeholder="e.g. cliprush-reels">
+          </div>
+          <div class="form-group">
+            <label>Public Base URL (Optional — uses 1h presigned URL if blank)</label>
+            <input type="text" id="cfgB2PublicUrl" placeholder="Leave blank for private bucket presigned URLs">
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap">
+            <button type="submit" class="primary">Save Studio Settings</button>
+            <button type="button" class="secondary" onclick="testInstagramConnection()" style="border-color:#e1306c; color:#f472b6">⚡ Test Instagram</button>
+            <button type="button" class="secondary" onclick="testB2StorageConnection()">☁️ Test Backblaze B2</button>
+            <span id="settingsSaveStatus" style="margin-left:8px; font-size:0.88rem; font-weight:600"></span>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Interactive Clip Editor / Preview Modal -->
+  <div class="modal-overlay" id="editModal" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalClipHeader">Short Studio & Editor</h2>
+        <button class="ghost" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-player-wrap">
+          <video id="modalVideoPlayer" controls playsinline></video>
+        </div>
+
+        <div>
+          <div class="form-group">
+            <label>Selected Title</label>
+            <input type="text" id="modalTitleInput">
+          </div>
+
+          <div class="form-group">
+            <label>Alternative AI-Generated Titles</label>
+            <select id="modalTitleCandidates" onchange="selectCandidateTitle(this.value)">
+              <option value="">Choose alternative title…</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Description (SEO & Hashtags)</label>
+            <textarea id="modalDescInput" rows="4"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Tags / Hashtags</label>
+            <input type="text" id="modalTagsInput">
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+            <div class="form-group">
+              <label>Start Second</label>
+              <input type="number" step="0.5" id="modalStartInput">
+            </div>
+            <div class="form-group">
+              <label>End Second</label>
+              <input type="number" step="0.5" id="modalEndInput">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Crop Preset</label>
+            <select id="modalCropPreset">
+              <option value="adaptive_tracking" selected>🎭 Smart AI Character Focus (Style 1 Fullscreen + Style 3 Split)</option>
+              <option value="center_crop">Center Crop</option>
+              <option value="blur_fill">Blurred Background Letterbox</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-top:10px; background:rgba(255,255,255,0.03); padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.08)">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:0">
+              <input type="checkbox" id="modalBurnSubtitles" checked style="width:18px; height:18px; accent-color:#6366f1">
+              <span><strong>Burn Subtitles into Video</strong> (Bold lower-third 9:16 captions)</span>
+            </label>
+            <p class="muted" style="font-size:0.75rem; margin-top:4px; margin-bottom:0">Uncheck to render clean footage without burned-in captions.</p>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:14px">
+            <button class="secondary" onclick="saveClipEdits()">💾 Save Details</button>
+            <button class="primary" onclick="reRenderClip()">⚡ Re-Render 9:16 Video</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="ghost" onclick="closeEditModal()">Close</button>
+        <button class="danger" onclick="deleteCurrentClip()">Delete Clip</button>
+        <button class="success" onclick="approveCurrentClip()">✓ Approve Short</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INDIVIDUAL CLIP SCHEDULER / RESCHEDULER -->
+  <div class="modal-overlay" id="scheduleModal" style="display:none">
+    <div class="modal" style="max-width:520px">
+      <div class="modal-header">
+        <h2 id="schedModalTitle">⏰ Schedule YouTube Short</h2>
+        <button class="ghost" onclick="closeScheduleModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" id="schedModalSubtitle" style="font-size:0.85rem">Select the exact date and time for YouTube to publish this Short publicly from its cloud servers.</p>
+        
+        <div style="margin:12px 0">
+          <strong id="schedClipTitleDisplay" style="color:#fff; font-size:0.95rem">Clip Title</strong>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:14px">
+          <div style="flex:1">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Publication Date</label>
+            <input type="date" id="clipSchedDate" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px">
+          </div>
+          <div style="flex:1">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Publication Time</label>
+            <input type="time" id="clipSchedTime" value="10:00" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px">
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:6px">Quick Presets</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px">
+          <button class="secondary" style="padding:4px 10px; font-size:0.8rem" onclick="applySchedPreset(1, '10:00')">Tomorrow 10:00 AM</button>
+          <button class="secondary" style="padding:4px 10px; font-size:0.8rem" onclick="applySchedPreset(1, '18:00')">Tomorrow 06:00 PM</button>
+          <button class="secondary" style="padding:4px 10px; font-size:0.8rem" onclick="applySchedPreset(2, '10:00')">Day After 10:00 AM</button>
+        </div>
+
+        <!-- Cloud Notice -->
+        <div style="background:rgba(99,102,241,0.08); border-left:3px solid #6366f1; padding:10px 12px; border-radius:6px; font-size:0.8rem; color:#c7d2fe; margin-bottom:14px">
+          ☁️ <strong>Cloud Automation:</strong> The video is uploaded to YouTube immediately and held on Google's servers. You do <strong>not</strong> need to keep your PC or server on at the release time!
+        </div>
+
+        <div id="schedStudioLinkWrap" style="display:none; margin-bottom:10px">
+          <a id="schedStudioLink" href="#" target="_blank" class="button secondary" style="width:100%; text-align:center; padding:8px; font-size:0.85rem; color:#38bdf8; text-decoration:none">
+            🛠 Open in YouTube Studio Scheduler ↗
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="ghost" onclick="closeScheduleModal()">Cancel</button>
+        <button class="primary" id="btnConfirmSchedule" onclick="confirmScheduleClip()">⏰ Confirm & Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BATCH SET AUTO-SCHEDULER -->
+  <div class="modal-overlay" id="batchScheduleModal" style="display:none">
+    <div class="modal" style="max-width:580px">
+      <div class="modal-header">
+        <h2 id="batchModalTitle">📅 Auto-Schedule Set (2 Videos / Day)</h2>
+        <button class="ghost" onclick="closeBatchScheduleModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" id="batchModalSubtitle" style="font-size:0.85rem">Automatically distribute all episodes in this set across YouTube. Cloud-automated so your PC can be turned off!</p>
+
+        <div style="display:flex; gap:10px; margin:14px 0">
+          <div style="flex:1">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Starting Date</label>
+            <input type="date" id="batchStartDate" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px" onchange="updateBatchSchedulePreview()">
+          </div>
+          <div style="flex:1">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Slot 1 (Morning)</label>
+            <input type="time" id="batchMorningTime" value="06:30" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px" onchange="updateBatchSchedulePreview()">
+          </div>
+          <div style="flex:1">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Slot 2 (Evening)</label>
+            <input type="time" id="batchEveningTime" value="19:30" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px" onchange="updateBatchSchedulePreview()">
+          </div>
+        </div>
+
+        <label id="batchModalPreviewLabel" style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:6px">Automated Schedule Preview</label>
+        <div id="batchSchedulePreviewList" style="max-height:180px; overflow-y:auto; background:#0f111a; border:1px solid #2e3552; border-radius:6px; padding:8px 12px; font-size:0.8rem; font-family:monospace">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div style="background:rgba(16,185,129,0.08); border-left:3px solid #10b981; padding:10px 12px; border-radius:6px; font-size:0.8rem; color:#6ee7b7; margin-top:14px">
+          🗑 <strong>Automatic Cloud Management:</strong> Videos will be scheduled on YouTube Cloud and Release Calendar.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="ghost" onclick="closeBatchScheduleModal()">Cancel</button>
+        <button class="primary" id="btnConfirmBatchSchedule" onclick="confirmBatchScheduleSet()" style="background:#8b5cf6">
+          🚀 Upload & Auto-Schedule Set
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTAGRAM REEL SCHEDULER -->
+  <div class="modal-overlay" id="scheduleIgModal" style="display:none">
+    <div class="modal" style="max-width:540px">
+      <div class="modal-header">
+        <h2 id="schedIgModalTitle">📸 Schedule Instagram Reel</h2>
+        <button class="ghost" onclick="closeScheduleIgModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="font-size:0.85rem">Schedule this vertical 9:16 Short to publish as an Instagram Reel.</p>
+        
+        <div style="margin:12px 0">
+          <strong id="schedIgClipTitleDisplay" style="color:#fff; font-size:0.95rem">Clip Title</strong>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:14px">
+          <div style="flex:1">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Publication Date</label>
+            <input type="date" id="clipIgSchedDate" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px">
+          </div>
+          <div style="flex:1">
+            <label style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:4px">Publication Time</label>
+            <input type="time" id="clipIgSchedTime" value="06:30" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px 10px; border-radius:6px">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap">
+          <button type="button" class="chip" onclick="setIgModalPreset(1, '06:30')" style="background:#1e2438; border:1px solid #2e3552; color:#cbd5e1; font-size:0.75rem; padding:4px 10px; border-radius:6px; cursor:pointer">Tomorrow 6:30 AM</button>
+          <button type="button" class="chip" onclick="setIgModalPreset(1, '19:30')" style="background:#1e2438; border:1px solid #2e3552; color:#cbd5e1; font-size:0.75rem; padding:4px 10px; border-radius:6px; cursor:pointer">Tomorrow 7:30 PM</button>
+          <button type="button" class="chip" onclick="setIgModalPreset(2, '06:30')" style="background:#1e2438; border:1px solid #2e3552; color:#cbd5e1; font-size:0.75rem; padding:4px 10px; border-radius:6px; cursor:pointer">Day After 6:30 AM</button>
+          <button type="button" class="chip" onclick="setIgModalPreset(2, '19:30')" style="background:#1e2438; border:1px solid #2e3552; color:#cbd5e1; font-size:0.75rem; padding:4px 10px; border-radius:6px; cursor:pointer">Day After 7:30 PM</button>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px">
+          <label style="font-size:0.8rem; color:#94a3b8">Instagram Caption & Hashtags</label>
+          <textarea id="clipIgSchedCaption" rows="4" style="width:100%; background:#141722; border:1px solid #2e3552; color:#fff; padding:8px; border-radius:6px; font-size:0.85rem"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center">
+        <button class="ghost" onclick="closeScheduleIgModal()">Cancel</button>
+        <div style="display:flex; gap:8px">
+          <button class="secondary" onclick="copyIgModalCaptionAndOpenMeta()">📋 Copy & Open Meta Suite</button>
+          <button class="primary" id="btnConfirmIgModal" style="background:#e1306c" onclick="confirmIgModalSchedule()">📸 Confirm & Schedule Reel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/app.js?v=2.8.2"></script>
+</body>
+</html>

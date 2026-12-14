@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+data/*.db
+videos/originals/*
+videos/generated/*
+videos/thumbnails/*
+models/whisper/*
+logs/*.log
+.env
+client_secret.json
+data/*.wav
+models/vision/*.onnx
+ClipRush.exe
+.pytest_cache/
+venv/
